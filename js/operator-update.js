@@ -113,6 +113,57 @@ async function fetchRows(month, query) {
 function renderAll() {
   renderDashboard();
   renderList();
+  renderAnalysis();
+}
+
+// ---------- operator analysis (admin only) ----------
+function _dayNum(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000) : null;
+}
+
+function renderAnalysis() {
+  const card = document.getElementById('analysisCard');
+  if (!currentUser || currentUser.role !== 'admin') { card.style.display = 'none'; return; }
+  card.style.display = '';
+
+  const ops = {};
+  const get = name => ops[name] || (ops[name] = { name: name, dms: 0, ins: 0, vah: 0, insDays: 0, insN: 0, vahDays: 0, vahN: 0 });
+  opRows.forEach(r => {
+    const inv = _dayNum(r.invoiceDate);
+    if (r.dmsOperator) get(r.dmsOperator).dms++;
+    if (r.insuranceStatus === 'Yes' && r.insuranceOperator) {
+      const o = get(r.insuranceOperator); o.ins++;
+      const d = _dayNum(r.insuranceDate);
+      if (inv !== null && d !== null) { o.insDays += Math.max(0, d - inv); o.insN++; }
+    }
+    if (r.vahanStatus === 'Yes' && r.vahanOperator) {
+      const o = get(r.vahanOperator); o.vah++;
+      const d = _dayNum(r.vahanDate);
+      if (inv !== null && d !== null) { o.vahDays += Math.max(0, d - inv); o.vahN++; }
+    }
+  });
+
+  const list = Object.keys(ops).map(k => ops[k]).map(o => Object.assign(o, { total: o.dms + o.ins + o.vah }))
+    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  const grand = list.reduce((s, o) => s + o.total, 0);
+
+  document.getElementById('analysisScope').textContent = '· ' + (searchMode ? 'search results' : 'vehicles of the chosen month');
+  const body = document.getElementById('analysisBody');
+  if (list.length === 0) { body.innerHTML = '<div class="empty">No operator activity yet for these vehicles</div>'; return; }
+
+  const avg = (sum, n) => n ? (Math.round(sum * 10 / n) / 10) : '—';
+  const th = (t, right) => '<th style="padding:9px 10px;background:#f0f2ff;white-space:nowrap;text-align:' + (right ? 'right' : 'left') + ';">' + t + '</th>';
+  const td = (t, right, bold) => '<td style="padding:9px 10px;border-bottom:1px solid #eee;text-align:' + (right ? 'right' : 'left') + ';' + (bold ? 'font-weight:700;' : '') + '">' + t + '</td>';
+
+  body.innerHTML = '<table class="op-table" style="min-width:720px;"><thead><tr>' +
+    th('Operator') + th('DMS', 1) + th('Insurance', 1) + th('RTO', 1) + th('Total', 1) + th('Share', 1) + th('Avg days to Insurance', 1) + th('Avg days to RTO', 1) +
+    '</tr></thead><tbody>' +
+    list.map(o => '<tr>' + td(esc(o.name), 0, 1) + td(o.dms, 1) + td(o.ins, 1) + td(o.vah, 1) + td(o.total, 1, 1) +
+      td(grand ? Math.round(o.total * 100 / grand) + '%' : '—', 1) + td(avg(o.insDays, o.insN), 1) + td(avg(o.vahDays, o.vahN), 1) + '</tr>').join('') +
+    '<tr style="background:#fafbff;">' + td('All operators', 0, 1) + td(list.reduce((s, o) => s + o.dms, 0), 1, 1) + td(list.reduce((s, o) => s + o.ins, 0), 1, 1) +
+    td(list.reduce((s, o) => s + o.vah, 0), 1, 1) + td(grand, 1, 1) + td('100%', 1) + td('', 1) + td('', 1) + '</tr>' +
+    '</tbody></table>';
 }
 
 function renderDashboard() {
