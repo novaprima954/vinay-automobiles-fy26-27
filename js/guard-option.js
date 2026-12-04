@@ -6,8 +6,14 @@
 const GuardOption = (function () {
   const AMOUNTS_BY_MODEL = {   // lower-case model name -> allowed guard amounts
     'jupiter 110': [2700, 2225],
-    'jupiter 125': [2585, 2150]
+    'jupiter 125': [2585, 2150],
+    'iqube': [1835, 2279]
   };
+  const DEFAULT_BY_MODEL = { 'iqube': 2279 };   // pre-selected when Guard is ticked (still changeable)
+
+  function defaultFor(model) {
+    return DEFAULT_BY_MODEL[String(model || '').trim().toLowerCase()] || '';
+  }
 
   function amountsFor(model) {
     return AMOUNTS_BY_MODEL[String(model || '').trim().toLowerCase()] || [];
@@ -50,5 +56,5 @@ const GuardOption = (function () {
     if (t) t.required = !amount;
   }
 
-  return { applies: applies, optionsHtml: optionsHtml, parse: parse, compose: compose, refresh: refresh };
+  return { defaultFor: defaultFor, applies: applies, optionsHtml: optionsHtml, parse: parse, compose: compose, refresh: refresh };
 })();

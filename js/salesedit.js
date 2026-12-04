@@ -533,6 +533,7 @@ function renderAccessoriesWithSavedValues(pmDetails, savedRecord) {
         select.addEventListener('change', function() {
           amtSel.style.display = this.value === 'Yes' ? '' : 'none';
           if (this.value !== 'Yes') amtSel.value = '';
+          else if (!amtSel.value && GuardOption.defaultFor(getValue('model'))) amtSel.value = String(GuardOption.defaultFor(getValue('model')));
           GuardOption.refresh(amtSel.value);
         });
         amtSel.addEventListener('change', function() { GuardOption.refresh(this.value); });

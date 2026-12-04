@@ -307,6 +307,7 @@ function renderAccessories(details) {
         guardCb.addEventListener('change', function() {
           amtSel.style.display = this.checked ? 'inline-block' : 'none';
           if (!this.checked) amtSel.value = '';
+          else if (!amtSel.value && GuardOption.defaultFor(document.getElementById('model').value)) amtSel.value = String(GuardOption.defaultFor(document.getElementById('model').value));
           GuardOption.refresh(amtSel.value);
         });
         amtSel.addEventListener('change', function() { GuardOption.refresh(this.value); });
