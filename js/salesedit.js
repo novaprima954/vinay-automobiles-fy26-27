@@ -639,6 +639,19 @@ function calculateTotals() {
 // UPDATE HANDLER
 // ==========================================
 
+
+// A booking made from a CRM lead must explain a different name / mobile (server tells us which differ).
+function askMismatchReason(diffs) {
+  let msg = 'Name / mobile is different from the CRM lead:\n\n' + (diffs || []).join('\n') +
+    '\n\nPlease give the reason (more than 4 words), or Cancel to go back and correct it:';
+  for (;;) {
+    const r = window.prompt(msg, '');
+    if (r === null) return null;
+    if (r.trim().split(/\s+/).filter(Boolean).length > 4) return r.trim();
+    msg = 'The reason must be more than 4 words.\n\n' + (diffs || []).join('\n') + '\n\nPlease write the reason again:';
+  }
+}
+
 async function handleUpdate(e) {
   e.preventDefault();
   
@@ -715,11 +728,24 @@ async function handleUpdate(e) {
   
   try {
     const sessionId = SessionManager.getSessionId();
-    const response = await API.call('updateSalesRecord', {
+    let response = await API.call('updateSalesRecord', {
       sessionId: sessionId,
       data: JSON.stringify(data)
     });
-    
+    if (response && response.needsReason) {
+      const reason = askMismatchReason(response.diffs);
+      if (!reason) {
+        if (updateBtn) { updateBtn.disabled = false; updateBtn.textContent = '💾 Update Record'; }
+        showMessage('❌ Not updated - correct the name / mobile, or give a reason.', 'error');
+        return;
+      }
+      data.mismatchReason = reason;
+      response = await API.call('updateSalesRecord', {
+        sessionId: sessionId,
+        data: JSON.stringify(data)
+      });
+    }
+
     if (updateBtn) {
       updateBtn.disabled = false;
       updateBtn.textContent = '💾 Update Record';

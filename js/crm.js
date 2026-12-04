@@ -2612,7 +2612,9 @@ async function loadConversionReport() {
             cell(S.bookingDate) + cell(S.executive) + cell(S.receiptNo) +
             '<td style="' + td + '">' + inr(S.discount) + '</td><td style="' + td + 'font-weight:700;">' + inr(S.finalPrice) + '</td>' +
             cell(S.financier) +
-            '<td style="' + td + 'font-weight:700;color:#00695C;">' + (c.days === null ? '—' : c.days) + '</td></tr>';
+            '<td style="' + td + 'font-weight:700;color:#00695C;">' + (c.days === null ? '—' : c.days) + '</td></tr>' +
+            (S.changeNote ? '<tr style="background:#fff8e1;"><td style="' + td + 'font-weight:800;color:#e65100;white-space:nowrap;">⚠ Changed</td>' +
+              '<td colspan="11" style="' + td + 'color:#6d4c00;">' + esc(S.changeNote) + '</td></tr>' : '');
         } else {
           html += '<tr style="background:#f7f7f7;"><td style="' + td + 'font-weight:800;color:#999;white-space:nowrap;">🧾 Sale</td>' +
             '<td colspan="10" style="' + td + 'color:#999;">No booking found — not linked to a booking, and no booking with this mobile number</td>' +

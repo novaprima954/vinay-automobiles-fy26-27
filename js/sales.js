@@ -472,6 +472,19 @@ function getAccessoryValues() {
 /**
  * Handle form submission
  */
+
+// A booking made from a CRM lead must explain a different name / mobile (server tells us which differ).
+function askMismatchReason(diffs) {
+  let msg = 'Name / mobile is different from the CRM lead:\n\n' + (diffs || []).join('\n') +
+    '\n\nPlease give the reason (more than 4 words), or Cancel to go back and correct it:';
+  for (;;) {
+    const r = window.prompt(msg, '');
+    if (r === null) return null;
+    if (r.trim().split(/\s+/).filter(Boolean).length > 4) return r.trim();
+    msg = 'The reason must be more than 4 words.\n\n' + (diffs || []).join('\n') + '\n\nPlease write the reason again:';
+  }
+}
+
 async function handleSubmit(e) {
   e.preventDefault();
   
@@ -580,8 +593,20 @@ async function handleSubmit(e) {
     }
 
     submitBtn.textContent = '💾 Saving...';
-    const response = await API.saveSales(sessionId, data);
-    
+    let response = await API.saveSales(sessionId, data);
+    if (response && response.needsReason) {
+      const reason = askMismatchReason(response.diffs);
+      if (!reason) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '💾 Save Sales Entry';
+        showMessage('Not saved - correct the name / mobile, or give a reason.', 'error');
+        return;
+      }
+      data.mismatchReason = reason;
+      submitBtn.textContent = '💾 Saving...';
+      response = await API.saveSales(sessionId, data);
+    }
+
     submitBtn.disabled = false;
     submitBtn.textContent = '💾 Save Sales Entry';
     
