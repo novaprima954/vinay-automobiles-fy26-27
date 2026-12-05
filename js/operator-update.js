@@ -67,6 +67,10 @@ function initMonthYear() {
   }
 }
 
+// Trade dealer: does its own DMS, insurance and RTO - only counted, never updated here
+function isTrade(r) { return /uttarwar\s+automobiles/i.test(String(r.refCustomer || '')); }
+function normalRows() { return opRows.filter(r => !isTrade(r)); }
+
 // stage state of a vehicle
 function stageState(r) {
   return {
@@ -129,7 +133,7 @@ function renderAnalysis() {
 
   const ops = {};
   const get = name => ops[name] || (ops[name] = { name: name, dms: 0, ins: 0, vah: 0, insDays: 0, insN: 0, vahDays: 0, vahN: 0 });
-  opRows.forEach(r => {
+  normalRows().forEach(r => {
     const inv = _dayNum(r.invoiceDate);
     if (r.dmsOperator) get(r.dmsOperator).dms++;
     if (r.insuranceStatus === 'Yes' && r.insuranceOperator) {
@@ -167,9 +171,11 @@ function renderAnalysis() {
 }
 
 function renderDashboard() {
-  const total = opRows.length;
+  const rowsN = normalRows();
+  const total = rowsN.length;
+  const tradeCount = opRows.length - total;
   let dmsDone = 0, insDone = 0, vahDone = 0, allDone = 0;
-  opRows.forEach(r => {
+  rowsN.forEach(r => {
     const s = stageState(r);
     if (s.dms) dmsDone++; if (s.ins) insDone++; if (s.vah) vahDone++;
     if (s.dms && s.ins && s.vah) allDone++;
@@ -179,7 +185,8 @@ function renderDashboard() {
     { key: 'dms',  cls: 'c-dms',  count: total - dmsDone, label: '🖥️ DMS Pending',       sub: dmsDone + ' done' },
     { key: 'ins',  cls: 'c-ins',  count: total - insDone, label: '🛡️ Insurance Pending', sub: insDone + ' done' },
     { key: 'vah',  cls: 'c-rto',  count: total - vahDone, label: '📑 RTO Pending',       sub: vahDone + ' done' },
-    { key: 'done', cls: 'c-done', count: allDone,         label: '✅ Completed',         sub: 'DMS + Insurance + RTO' }
+    { key: 'done', cls: 'c-done', count: allDone,         label: '✅ Completed',         sub: 'DMS + Insurance + RTO' },
+    { key: 'trade', cls: 'c-trade', count: tradeCount,     label: '🤝 Trade',             sub: 'Uttarwar Automobiles' }
   ];
   document.getElementById('dashCards').innerHTML = cards.map(c =>
     '<div class="dash-card ' + c.cls + (activeCard === c.key ? ' active' : '') + '" onclick="setCard(\'' + c.key + '\')">' +
@@ -189,7 +196,8 @@ function renderDashboard() {
 function setCard(key) { activeCard = key; renderAll(); }
 
 function visibleRows() {
-  return opRows.filter(r => {
+  if (activeCard === 'trade') return opRows.filter(isTrade);
+  return normalRows().filter(r => {
     const s = stageState(r);
     if (activeCard === 'dms') return !s.dms;
     if (activeCard === 'ins') return !s.ins;
@@ -206,7 +214,7 @@ function stageCell(done, text, who) {
 
 function renderList() {
   const rows = visibleRows();
-  const labels = { all: 'All vehicles', dms: 'DMS pending', ins: 'Insurance pending', vah: 'RTO pending', done: 'Completed' };
+  const labels = { all: 'All vehicles', dms: 'DMS pending', ins: 'Insurance pending', vah: 'RTO pending', done: 'Completed', trade: 'Trade (Uttarwar Automobiles - own DMS / Insurance / RTO)' };
   document.getElementById('filterLabel').textContent = '📌 ' + labels[activeCard] + ' · ' + rows.length + ' record' + (rows.length === 1 ? '' : 's') + (searchMode ? ' (search, all months)' : '');
 
   const body = document.getElementById('opBody');
@@ -215,7 +223,8 @@ function renderList() {
   const isAdmin = currentUser.role === 'admin';
   body.innerHTML = rows.map(r => {
     const s = stageState(r);
-    const complete = s.dms && s.ins && s.vah;
+    const trade = isTrade(r);
+    const complete = trade || (s.dms && s.ins && s.vah);
     return '<tr class="' + (complete ? 'done-row' : '') + '">' +
       '<td><input type="checkbox" class="row-cb" value="' + esc(r.srNo) + '"' + (complete ? ' disabled' : '') + ' onchange="onRowSelect(this)"></td>' +
       '<td style="white-space:nowrap;font-weight:700;">' + esc(r.invoiceNo) + '</td>' +
@@ -229,7 +238,7 @@ function renderList() {
       '<td>' + stageCell(s.ins, _fmtDate(r.insuranceDate) || 'Done', r.insuranceOperator) + '</td>' +
       '<td>' + stageCell(s.vah, _fmtDate(r.vahanDate) || 'Done', r.vahanOperator) + '</td>' +
       '<td style="white-space:nowrap;">' +
-        (complete ? '' : '<button class="btn btn-secondary" style="padding:6px 12px;font-size:12px;" onclick="openUpdate(\'' + esc(r.srNo) + '\')">Update</button> ') +
+        (complete ? (trade ? '<span style="font-size:12px;color:#777;">Trade</span>' : '') : '<button class="btn btn-secondary" style="padding:6px 12px;font-size:12px;" onclick="openUpdate(\'' + esc(r.srNo) + '\')">Update</button> ') +
         (isAdmin && (s.dms || s.ins || s.vah) ? '<button class="btn btn-danger" style="padding:6px 12px;font-size:12px;" onclick="openUndo(\'' + esc(r.srNo) + '\')">Undo</button>' : '') +
       '</td></tr>';
   }).join('');
