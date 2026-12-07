@@ -731,7 +731,7 @@
 
     <script src="js/config.js"></script>
     <script src="js/auth.js"></script>
-    <script src="js/api.js?v=4"></script>
+    <script src="js/api.js?v=11"></script>
     <script>
         let lastKmCache = {};
 
@@ -781,6 +781,7 @@
                 // Cache last KM readings for instant access in form
                 if (dash.lastKmByVehicle) {
                     lastKmCache = dash.lastKmByVehicle;
+                    if (document.getElementById('vehicleName').value) fetchLastKm(); // refresh the form after a save / reload
                 }
 
                 // Wallet balance
@@ -792,17 +793,17 @@
                 // BMW X1 stats
                 const bmw = dash.vehicleStats['BMW X1'];
                 document.getElementById('bmwMileage').textContent = bmw.lastMileage + ' km/l';
-                document.getElementById('bmwLastKm').textContent = 'Last: ' + bmw.lastKm + ' km on ' + bmw.lastDate;
+                document.getElementById('bmwLastKm').textContent = vmCardSub(bmw);
 
                 // Kia Sonet stats
                 const kia = dash.vehicleStats['Kia Sonet'];
                 document.getElementById('kiaMileage').textContent = kia.lastMileage + ' km/l';
-                document.getElementById('kiaLastKm').textContent = 'Last: ' + kia.lastKm + ' km on ' + kia.lastDate;
+                document.getElementById('kiaLastKm').textContent = vmCardSub(kia);
 
                 // TATA 407 stats
                 const tata = dash.vehicleStats['TATA 407'];
                 document.getElementById('tataMileage').textContent = tata.lastMileage + ' km/l';
-                document.getElementById('tataLastKm').textContent = 'Last: ' + tata.lastKm + ' km on ' + tata.lastDate;
+                document.getElementById('tataLastKm').textContent = vmCardSub(tata);
 
                 // Monthly totals
                 document.getElementById('monthlyFuel').textContent = dash.monthlyTotals.fuel + ' L';
@@ -811,6 +812,13 @@
             } catch (error) {
                 console.error('Dashboard load error:', error);
             }
+        }
+
+        function vmCardSub(s) {
+            if (!s || !s.lastKm) return 'No entries yet';
+            return 'Last: ' + s.lastKm + ' km on ' + s.lastDate +
+                (s.lastMileageDate && s.lastMileageDate !== s.lastDate ? ' · mileage from ' + s.lastMileageDate : '') +
+                (parseFloat(s.monthlyMileage) > 0 ? ' · This month: ' + s.monthlyMileage + ' km/l' : '');
         }
 
         // Switch tabs
@@ -834,7 +842,7 @@
         }
 
         // Fetch last KM when vehicle is selected
-        function fetchLastKm() {
+        async function fetchLastKm() {
             const vehicleName = document.getElementById('vehicleName').value;
             const kmRow = document.getElementById('kmRow');
             const mileageGroup = document.getElementById('mileageFormGroup');
@@ -874,9 +882,21 @@
             mileageGroup.style.display = '';
             newKmInput.required = true;
 
-            // Use cached last KM — no extra API call needed
-            const lastKm = lastKmCache[vehicleName] || 0;
-            document.getElementById('previousKm').value = lastKm;
+            // Last KM from the dashboard cache; ask the server if it isn't there
+            const key = vehicleName.trim().toLowerCase();
+            let lastKm = lastKmCache[key];
+            if (lastKm === undefined) {
+                document.getElementById('previousKm').value = '';
+                document.getElementById('previousKm').placeholder = 'Loading…';
+                try {
+                    const r = await API.getLastKmReading(vehicleName);
+                    lastKm = r && r.success ? (parseFloat(r.lastKm) || 0) : 0;
+                    lastKmCache[key] = lastKm;
+                } catch (e) { lastKm = 0; }
+                if (document.getElementById('vehicleName').value !== vehicleName) return; // changed meanwhile
+            }
+            document.getElementById('previousKm').placeholder = lastKm ? '' : 'No previous entry';
+            document.getElementById('previousKm').value = lastKm || '';
             calculateMileage();
         }
 
