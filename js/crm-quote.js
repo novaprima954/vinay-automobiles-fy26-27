@@ -1032,7 +1032,7 @@ function buildQuotationHTML(d) {
             <tbody>
               <tr><td>Ex-showroom Price</td><td>₹ ${fmt(d.exShowroom)}</td></tr>
               ${d.insurance > 0 ? `<tr><td>Insurance (1Y PA, 1Y OD, 5Y TP)</td><td>₹ ${fmt(d.insurance)}</td></tr>` : ''}
-              ${d.rto > 0 ? `<tr><td>Road Tax</td><td>₹ ${fmt(d.rto)}</td></tr>` : ''}
+              ${d.rto > 0 ? `<tr><td>Road Tax (15 Years)</td><td>₹ ${fmt(d.rto)}</td></tr>` : ''}
               ${mandAcc > 0 ? `<tr><td>Standard Accessories<br><span style="font-size:10px;color:#555;">${getMandatoryAccDescription(d.model)}</span></td><td>₹ ${fmt(mandAcc)}</td></tr>` : ''}
               ${d.pdi > 0 ? `<tr><td>Service Charge</td><td>₹ ${fmt(d.pdi)}</td></tr>` : ''}
               <tr class="grand-total"><td><strong>On Road Price</strong></td><td><strong>₹ ${fmt(d.productTotal)}</strong></td></tr>
@@ -1146,7 +1146,7 @@ function buildComparisonQuotationHTML(d) {
       </tr>
       ${showRow('Ex-Showroom Price', v1.exShowroom, v2.exShowroom)}
       ${showRow('Insurance (1Y PA, 1Y OD, 5Y TP)', v1.insurance, v2.insurance)}
-      ${showRow('Road Tax', v1.rto, v2.rto)}
+      ${showRow('Road Tax (15 Years)', v1.rto, v2.rto)}
       ${v1.mandAcc > 0 || v2.mandAcc > 0 ? `<tr><td>Standard Accessories<br><span style="font-size:10px;color:#555;">${getMandatoryAccDescription(v1.model)}</span></td><td>${fmtOrDash(v1.mandAcc)}</td><td>${fmtOrDash(v2.mandAcc)}</td></tr>` : ''}
       ${showRow('Service Charge', v1.pdi, v2.pdi)}
       <tr class="grand-total">
